@@ -20,6 +20,7 @@ services:
 
   backend:
     build: ./backend
+    image: hibabenamara-4actuariat-gestionprojets:latest
     container_name: app-backend
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/test_db?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true
@@ -35,6 +36,7 @@ services:
 
   frontend:
     build: ./frontend
+    image: hibabenamara-4actuariat-gestionprojets-front:latest
     container_name: app-frontend
     ports:
       - "4200:80"
@@ -43,8 +45,34 @@ services:
     networks:
       - app-net
 
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - backend
+    networks:
+      - app-net
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      - prometheus
+    networks:
+      - app-net
+
 volumes:
   db-data:
+  grafana-data:
 
 networks:
   app-net:
