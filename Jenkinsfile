@@ -39,8 +39,18 @@ pipeline {
         stage('Verify') {
             steps {
                 sh 'docker compose ps'
-                sh 'sleep 40'
-                sh 'curl -s -o /dev/null -w "Backend HTTP %{http_code}\\n" http://localhost:8081/ || true'
+                sh '''
+                    for i in $(seq 1 12); do
+                        if curl -fs http://localhost:8081/actuator/health > /dev/null; then
+                            echo "Backend UP"
+                            exit 0
+                        fi
+                        echo "Attente du backend ($i/12)..."
+                        sleep 10
+                    done
+                    echo "Backend non disponible apres 2 minutes"
+                    exit 1
+                '''
             }
         }
     }
