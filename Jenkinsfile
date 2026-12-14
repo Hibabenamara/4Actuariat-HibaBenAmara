@@ -46,7 +46,17 @@ pipeline {
     }
 
     post {
-        success { echo 'Pipeline termine avec succes' }
-        failure { echo 'Pipeline en echec : consulter la Console Output' }
+        success {
+            echo 'Pipeline termine avec succes'
+            mail to: 'benamarahiba41@gmail.com',
+                 subject: "SUCCES : ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                 body: "Le build a réussi.\nDétails : ${env.BUILD_URL}"
+        }
+        failure {
+            echo 'Pipeline en echec : consulter la Console Output'
+            mail to: 'benamarahiba41@gmail.com',
+                 subject: "ECHEC : ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                 body: "Le build a échoué.\nLogs : ${env.BUILD_URL}console"
+        }
     }
 }
