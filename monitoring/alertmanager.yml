@@ -1,0 +1,11 @@
+route:
+  receiver: 'webhook-devops'
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+
+receivers:
+  - name: 'webhook-devops'
+    webhook_configs:
+      - url: 'https://webhook.site/d209ad06-a6ce-4733-9385-0fba116bc8de'
+        send_resolved: true
