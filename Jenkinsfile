@@ -29,10 +29,21 @@ pipeline {
             steps { sh 'docker compose build' }
         }
 
-        stage('Deploy') {
+        stage('Deploy Kubernetes') {
             steps {
-                sh 'docker compose down || true'
-                sh 'docker compose up -d'
+                withCredentials([usernamePassword(credentialsId: 'dockerhub',
+                                                  usernameVariable: 'DH_USER',
+                                                  passwordVariable: 'DH_PASS')]) {
+                    sh '''
+                        kubectl create namespace devops --dry-run=client -o yaml | kubectl apply -f -
+                        kubectl apply -f k8s/mysql-deployment.yaml
+                        sed "s#DOCKERHUB_USER#$DH_USER#g" k8s/spring-deployment.yaml | kubectl apply -f -
+                        sed "s#DOCKERHUB_USER#$DH_USER#g" k8s/frontend-deployment.yaml | kubectl apply -f -
+                        kubectl -n devops rollout restart deployment/spring deployment/frontend
+                        kubectl -n devops rollout status deployment/spring --timeout=600s
+                        kubectl -n devops get pods,svc
+                    '''
+                }
             }
         }
 
