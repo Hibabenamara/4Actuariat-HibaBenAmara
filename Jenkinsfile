@@ -47,19 +47,24 @@ pipeline {
             }
         }
 
-        stage('Verify') {
+         stage('Verify') {
             steps {
-                sh 'docker compose ps'
+                sh 'kubectl get pods -n devops'
+                sh 'kubectl rollout status deployment/mysql -n devops --timeout=180s'
+                sh 'kubectl rollout status deployment/spring -n devops --timeout=180s'
+                sh 'kubectl rollout status deployment/frontend -n devops --timeout=180s'
                 sh '''
+                    NODE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
+                    echo "IP du noeud : $NODE_IP"
                     for i in $(seq 1 12); do
-                        if curl -fs http://localhost:8081/actuator/health > /dev/null; then
+                        if curl -fs http://$NODE_IP:30081/actuator/health > /dev/null; then
                             echo "Backend UP"
                             exit 0
                         fi
                         echo "Attente du backend ($i/12)..."
                         sleep 10
                     done
-                    echo "Backend non disponible apres 2 minutes"
+                    echo "Backend non disponible"
                     exit 1
                 '''
             }
