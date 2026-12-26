@@ -29,11 +29,36 @@ pipeline {
 
         stage('Build Maven') {
             steps {
+                sh '''
+                    docker rm -f mysql-test 2>/dev/null || true
+                    docker run -d --name mysql-test \
+                        -e MYSQL_ROOT_PASSWORD=root \
+                        -e MYSQL_DATABASE=test_db \
+                        -p 3307:3306 mysql:8.0
+
+                    for i in $(seq 1 30); do
+                        if docker exec mysql-test mysqladmin ping -h127.0.0.1 -uroot -proot --silent; then
+                            exit 0
+                        fi
+                        sleep 5
+                    done
+                    echo "MySQL de test non disponible"
+                    exit 1
+                '''
                 dir('backend') {
-                    sh '''
-                        chmod +x mvnw
-                        ./mvnw -B clean package
-                    '''
+                    withEnv(['SPRING_DATASOURCE_URL=jdbc:mysql://127.0.0.1:3307/test_db?allowPublicKeyRetrieval=true&useSSL=false',
+                             'SPRING_DATASOURCE_USERNAME=root',
+                             'SPRING_DATASOURCE_PASSWORD=root']) {
+                        sh '''
+                            chmod +x mvnw
+                            ./mvnw -B clean package
+                        '''
+                    }
+                }
+            }
+            post {
+                always {
+                    sh 'docker rm -f mysql-test || true'
                 }
             }
         }
